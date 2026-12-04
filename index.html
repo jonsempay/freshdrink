@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreshDrink</title>
+    <style>
+        body {
+            font-family: Arial;
+            background-color: #eaffea;
+            text-align: center;
+        }
+        h1 {
+            color: green;
+        }
+        input, select, button {
+            padding: 10px;
+            margin: 5px;
+        }
+        button {
+            background-color: green;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        table {
+            margin: auto;
+            border-collapse: collapse;
+            background-color: white;
+            width: 90%;
+        }
+        td, th {
+            border: 1px solid black;
+            padding: 8px;
+        }
+    </style>
+</head>
+<body>
+    <h1>FreshDrink</h1>
+    <h3>Venta de jugos naturales</h3>
+    <h2>Realizar pedido</h2>
+    <form name="pedido">
+        Nombre:
+        <input type="text" id="nombre" required>
+        <br>
+        Producto:
+        <select id="producto">
+            <option value="Naranja">Jugo de naranja</option>
+            <option value="Fresa">Licuado de fresa</option>
+            <option value="Mango">Jugo de mango</option>
+            <option value="Pina">Jugo de piña</option>
+        </select>
+        <br>
+        Cantidad:
+        <input type="number" id="cantidad" min="1" required>
+        <br>
+        <input type="button" value="Guardar pedido"
+        onclick="guardarPedido()">
+    </form>
+    <h3 id="resultado"></h3>
+    <h2>Registro de pedidos</h2>
+    <table>
+        <tr>
+            <th>Cliente</th>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Total</th>
+        </tr>
+        <tbody id="tabla"></tbody>
+    </table>
+    <script type="module">
+        import { initializeApp } from
+        "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+        import {
+            getFirestore,
+            collection,
+            addDoc,
+            onSnapshot
+        } from
+        "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+        const firebaseConfig = {
+            apiKey: "AIzaSyCLZuu1MUGIoaCE3nwJ9NE4XtHfpDKWoo8",
+            authDomain: "freshdrink-d995c.firebaseapp.com",
+            projectId: "freshdrink-d995c",
+            storageBucket: "freshdrink-d995c.firebasestorage.app",
+            messagingSenderId: "860052498423",
+            appId: "1:860052498423:web:b1f40fe22372b8b25030f2"
+        };
+        // Iniciar Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        window.guardarPedido = async function() {
+            let nombre = document.getElementById("nombre").value;
+            let producto = document.getElementById("producto").value;
+            let cantidad = parseInt(document.getElementById("cantidad").value);
+            let precio = 0;
+            let total = 0;
+            if (nombre == "" || isNaN(cantidad) || cantidad <= 0) {
+                document.getElementById("resultado").innerHTML =
+                "Introduce los datos correctamente";
+            } else {
+                if (producto == "Naranja") {
+                    precio = 35;
+                }
+                else if (producto == "Fresa") {
+                    precio = 45;
+                }
+                else if (producto == "Mango") {
+                    precio = 35;
+                }
+                else {
+                    precio = 30;
+                }
+
+                total = precio * cantidad;
+
+                try {
+                    await addDoc(collection(db, "pedidos"), {
+                        nombre: nombre,
+                        producto: producto,
+                        cantidad: cantidad,
+                        precio: precio,
+                        total: total,
+                        fecha: new Date()
+                    });
+
+                    document.getElementById("resultado").innerHTML =
+                    "Pedido guardado. Total: $" + total;
+
+                    document.getElementById("nombre").value = "";
+                    document.getElementById("cantidad").value = "";
+
+                } catch (error) {
+
+                    document.getElementById("resultado").innerHTML =
+                    "Error al guardar el pedido";
+
+                    console.log(error);
+
+                }
+            }
+        };
+        onSnapshot(collection(db, "pedidos"), function(datos) {
+
+            let registros = "";
+
+            datos.forEach(function(documento) {
+
+                let pedido = documento.data();
+
+                registros = registros +
+                "<tr>" +
+                "<td>" + pedido.nombre + "</td>" +
+                "<td>" + pedido.producto + "</td>" +
+                "<td>" + pedido.cantidad + "</td>" +
+                "<td>$" + pedido.total + "</td>" +
+                "</tr>";
+
+            });
+
+            document.getElementById("tabla").innerHTML = registros;
+
+        }, function(error) {
+
+            document.getElementById("resultado").innerHTML =
+            "No se pudieron cargar los pedidos";
+
+            console.log(error);
+
+        });
+    </script>
+</body>
+</html>
